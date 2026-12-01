@@ -25,7 +25,12 @@ import {
 } from '../engine/timer';
 import type { Mode } from '../topics/flipflops/generate';
 import type { Problem } from '../topics/types';
+import { Backdrop } from '../ui/art/Backdrop';
+import { AchievementArt, Flame } from '../ui/art/doodles';
+import { SketchDefs } from '../ui/art/SketchDefs';
 import { Particles, type ParticlesHandle } from '../ui/Particles';
+import { useCountUp } from '../ui/useCountUp';
+import { RankUp } from './RankUp';
 import { sfx, setMuted, unlockAudio } from '../ui/sound';
 import { TimerPill } from '../ui/TimerPill';
 import { Toasts, type Toast } from '../ui/Toasts';
@@ -76,6 +81,7 @@ export function App() {
   const streakRef = useRef(0);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [breakOver, setBreakOver] = useState(false);
+  const [rankUp, setRankUp] = useState<{ index: number; name: string; next?: string } | null>(null);
   const particles = useRef<ParticlesHandle>(null);
   const toastId = useRef(0);
 
@@ -114,7 +120,7 @@ export function App() {
   const unlockAndToast = useCallback(
     (p: Progress): Progress => {
       const { progress: next, unlocked } = checkAchievements(p, Date.now());
-      for (const a of unlocked) pushToast({ icon: a.icon, title: `Achievement: ${a.name}`, body: a.description });
+      for (const a of unlocked) pushToast({ icon: <AchievementArt id={a.id} got />, title: `Achievement: ${a.name}`, body: a.description });
       if (unlocked.length) sfx.unlock();
       return next;
     },
@@ -177,8 +183,8 @@ export function App() {
       const before = rankFor(prev.totalXp);
       const after = rankFor(next.totalXp);
       if (after.index > before.index) {
-        pushToast({ icon: '⬆️', title: `Rank up: ${after.name}!`, body: after.next ? `Next: ${after.next.name}` : 'Top rank.' });
-        sfx.unlock();
+        setRankUp({ index: after.index, name: after.name, next: after.next?.name });
+        sfx.milestone();
       }
       setProgress(next);
 
@@ -197,7 +203,7 @@ export function App() {
       else sfx.wrong();
       return r;
     },
-    [progressRef, timerRef, blockRef, setProgress, setBlockStats, unlockAndToast, pushToast],
+    [progressRef, timerRef, blockRef, setProgress, setBlockStats, unlockAndToast],
   );
 
   const onProblemDone = useCallback(
@@ -211,7 +217,7 @@ export function App() {
     (x: number, y: number, s: number) => {
       particles.current?.burst(x, y);
       sfx.milestone();
-      pushToast({ icon: '🔥', title: `${s} in a row!`, body: `Multiplier ×${multiplier(s)}` });
+      pushToast({ icon: <Flame level={multiplier(s)} />, title: `${s} in a row!`, body: `Multiplier ×${multiplier(s)}` });
     },
     [pushToast],
   );
@@ -228,9 +234,13 @@ export function App() {
 
   const paused = isPaused(timer) && timer.phase === 'block';
   const mult = multiplier(streak);
+  const xpShown = useCountUp(progress.totalXp);
+  const closeRankUp = useCallback(() => setRankUp(null), []);
 
   return (
     <div className="app">
+      <SketchDefs />
+      <Backdrop />
       <a className="skip-link" href="#main">
         Skip to content
       </a>
@@ -246,11 +256,11 @@ export function App() {
 
         <div className="hud">
           <span className={`chip-stat streak ${streak >= 5 ? 'hot' : ''}`} title="Streak and multiplier" aria-label={`Streak ${streak}, multiplier ${mult}`}>
-            <span aria-hidden="true">🔥</span> {streak}
+            <Flame level={streak === 0 ? 0 : mult} /> {streak}
             {mult > 1 && <span className="mult">×{mult}</span>}
           </span>
           <span className="chip-stat xp" aria-label={`${progress.totalXp} XP`}>
-            <span className="mono">{progress.totalXp.toLocaleString()}</span> XP
+            <span className="mono">{xpShown.toLocaleString()}</span> XP
           </span>
           <button
             className="icon-btn"
@@ -270,7 +280,7 @@ export function App() {
         </div>
       </header>
 
-      <main id="main" className="main">
+      <main id="main" className="main" key={screen}>
         {screen === 'home' && (
           <Home
             progress={progress}
@@ -324,6 +334,7 @@ export function App() {
       {timer.phase === 'break' && <BreakScreen timer={timer} now={now} onSkip={onSkip} onPause={onPause} onResume={onResume} />}
       {breakOver && timer.phase === 'idle' && <BreakOver onStart={onStartBlock} onDismiss={() => setBreakOver(false)} />}
 
+      {rankUp && <RankUp index={rankUp.index} name={rankUp.name} next={rankUp.next} onClose={closeRankUp} />}
       <Toasts toasts={toasts} onDismiss={(id) => setToasts((ts) => ts.filter((t) => t.id !== id))} />
       <Particles ref={particles} />
     </div>

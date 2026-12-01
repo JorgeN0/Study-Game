@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { Mascot } from '../ui/art/Mascot';
 import type { BlockStats } from './state';
 
 type Props = { stats: BlockStats; completed: boolean; longBreak: boolean; onBreak: () => void; onSkipBreak: () => void };
@@ -10,9 +11,7 @@ export function BlockSummary({ stats, completed, longBreak, onBreak, onSkipBreak
   return (
     <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="sum-h">
       <div className="overlay-card">
-        <div className="big-emoji" aria-hidden="true">
-          {completed ? '🎉' : '⏹'}
-        </div>
+        <Mascot mood={completed ? 'cheer' : 'idle'} size={110} />
         <h2 id="sum-h">{completed ? 'Block complete!' : 'Block ended early'}</h2>
         <dl className="summary-grid">
           <div>

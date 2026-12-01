@@ -51,6 +51,8 @@ src/
       explain.ts     one-line explanations for each step
       *.test.ts
   ui/            shared components: StepPad (0/1 buttons), TimingDiagram (SVG), Table, Feedback, Timer
+    art/         hand-drawn SVG art: Bit the mascot, doodles (mode art, rank and achievement badges,
+                 streak flame), drifting backdrop, sketch filters; all art motion lives in art.css
   app/           screens: Home, Play, BlockSummary, Settings
 ```
 
@@ -136,6 +138,10 @@ The player can choose which flip-flop types are included (default: all four), fo
 - The timing diagram must stay readable at 400px. Let it scroll sideways inside its own container. The page itself never scrolls sideways.
 - Signal colors (correct/wrong) are separate from the brand accent. Never rely on color alone; pair it with an icon or text.
 - Respect `prefers-reduced-motion` and keep visible keyboard focus. Keys 0 and 1 answer on desktop.
+- Art is original, drawn as inline SVG in code (no image files), themed with CSS variables so it works in light and dark. Animate only `transform` and `opacity` where possible (the main device is an iPad).
+- Bit the mascot reacts to every answer (hop on correct, gentle wobble on wrong, cheer on 5-streaks, sleep when paused, stretch on breaks). Reactions are encouraging, never mocking.
+- Prefer animations that teach: the correct Q segment draws itself in, dots pulse where inputs are sampled just before the trailing edge, and Tick Chain answers drop into the next row's q.
+- Background doodles stay faint (about 7% opacity) so they never compete with a problem.
 
 ## Roadmap after v1 (each item is its own topic pack, with code-generated problems and tests)
 

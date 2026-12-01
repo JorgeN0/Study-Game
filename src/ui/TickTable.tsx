@@ -30,10 +30,14 @@ export function TickTable({ render, steps, results, current, flash }: Props) {
             const isCur = i === current;
             const qBefore = i === 0 ? String(render.q0) : i <= results.length ? steps[i - 1]!.answer : '';
             const f = flash && flash.index === i ? (flash.correct ? 'flash-good' : 'flash-bad') : '';
+            // the answer just given becomes this row's "q before": animate it dropping in
+            const carry = !!flash && flash.index === i - 1;
             return (
               <tr key={i} className={isCur ? 'is-current' : answered ? 'is-done' : 'is-future'} aria-current={isCur ? 'step' : undefined}>
                 <th scope="row">{i + 1}</th>
-                <td className="mono">{qBefore || '·'}</td>
+                <td className={`mono cell-q ${carry ? 'carry-in' : ''}`} key={carry ? `c${flash!.key}` : 'q'}>
+                  {qBefore ? <span className="carry-val">{qBefore}</span> : <span aria-label="not yet known">–</span>}
+                </td>
                 {names.map((n) => (
                   <td className="mono" key={n}>
                     {inputValue(row, n)}

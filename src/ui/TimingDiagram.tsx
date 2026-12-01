@@ -35,6 +35,15 @@ function wavePath(points: Seg[], until: number, rowTop: number): string {
   return d;
 }
 
+/** Path for just the part of a signal between `from` and `until` (for the draw-in animation). */
+function wavePathRange(points: Seg[], from: number, until: number, rowTop: number): string {
+  if (until <= from) return '';
+  let start = points[0]!.v;
+  for (const p of points) if (p.t <= from) start = p.v;
+  const inner = points.filter((p) => p.t > from && p.t < until);
+  return wavePath([{ t: from, v: start }, ...inner], until, rowTop);
+}
+
 function merge(points: Seg[]): Seg[] {
   const out: Seg[] = [];
   for (const p of points) if (out.length === 0 || out[out.length - 1]!.v !== p.v) out.push(p);
@@ -70,8 +79,13 @@ export function TimingDiagram({ render, results, current, flash }: Props) {
   // Reveal Q up to the event the current step asks about (everything before it is known).
   const done = current >= stepEvents.length;
   const revealT = done ? total : stepEvents[current]!.t;
-  const qPath = wavePath(solution.timeline.map((p) => ({ t: p.t, v: p.q })), revealT, qTop);
+  const qPoints = solution.timeline.map((p) => ({ t: p.t, v: p.q }));
+  // Everything up to the previous step is drawn statically; the newest segment draws itself in.
+  const prevT = current === 0 ? 0 : stepEvents[current - 1]!.t;
+  const qOld = wavePath(qPoints, prevT, qTop);
+  const qNew = wavePathRange(qPoints, prevT, revealT, qTop);
   const curEv = done ? undefined : stepEvents[current];
+  const levelY = (row: number, v: Bit) => TOP + row * ROW_H + (ROW_H - AMP) / 2 + (v ? 0 : AMP);
 
   // Keep the current edge in view on narrow screens.
   const scroller = useRef<HTMLDivElement>(null);
@@ -138,12 +152,36 @@ export function TimingDiagram({ render, results, current, flash }: Props) {
           );
         })}
 
+        {/* teaching cue: where the inputs are read (just before the clock drops) */}
+        {curEv?.kind === 'edge' && (
+          <g className="cue" key={`cue-${current}`}>
+            <path
+              className="cue-arrow"
+              d={`M ${x(curEv.t) - 5} ${levelY(0, 1) + 4} L ${x(curEv.t)} ${levelY(0, 1) + 10} L ${x(curEv.t) + 5} ${levelY(0, 1) + 4}`}
+            />
+            {INPUT_NAMES[type].map((name, i) => (
+              <circle
+                key={name}
+                className="cue-dot"
+                cx={x(curEv.t - 1)}
+                cy={levelY(i + 1, inputValue(inputs[curEv.k - 1]!, name))}
+                r={4.5}
+                style={{ animationDelay: `${i * 0.12}s` }}
+              />
+            ))}
+          </g>
+        )}
+        {curEv?.kind === 'async' && pulse && (
+          <circle className="cue-ring" key={`cue-${current}`} cx={x(pulse.start)} cy={levelY(rows.length - 1, 0)} r={7} />
+        )}
+
         {/* Q row */}
         <g className="sig-q">
           <text x={8} y={qTop + ROW_H / 2 + 5} className="row-label">
             Q
           </text>
-          <path d={qPath} className="wave" />
+          <path d={qOld} className="wave" />
+          {qNew && <path d={qNew} className="wave wave-new" pathLength={1} key={`q-${current}`} />}
           {!done && (
             <g className="unknown">
               <rect x={x(revealT)} y={qTop + (ROW_H - AMP) / 2} width={x(total) - x(revealT)} height={AMP} rx={3} />

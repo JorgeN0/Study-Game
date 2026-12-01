@@ -4,6 +4,7 @@ import { freshSeed } from '../lib/rng';
 import { generate, type Mode, type RuleRushRender, type TickChainRender, type WaveformRender } from '../topics/flipflops/generate';
 import { EQUATIONS, FF_TYPES, type FFType } from '../topics/flipflops/solve';
 import type { Difficulty, Problem } from '../topics/types';
+import { Mascot, type Mood } from '../ui/art/Mascot';
 import { Feedback, type FeedbackState } from '../ui/Feedback';
 import { RuleCard } from '../ui/RuleCard';
 import { StepPad } from '../ui/StepPad';
@@ -37,6 +38,16 @@ export function Play({ mode, difficulty, types, paused, onStep, onProblemDone, o
   const keyRef = useRef(0);
   const nextTimer = useRef<number | null>(null);
   const padRef = useRef<HTMLDivElement>(null);
+  const [mood, setMood] = useState<{ mood: Mood; key: number }>({ mood: 'idle', key: 0 });
+  const moodTimer = useRef<number | null>(null);
+  const [floats, setFloats] = useState<{ id: number; text: string; left: number }[]>([]);
+
+  /** Bit reacts, then settles back to idle. */
+  const react = useCallback((m: Mood, key: number, ms = 1500) => {
+    setMood({ mood: m, key });
+    if (moodTimer.current !== null) window.clearTimeout(moodTimer.current);
+    moodTimer.current = window.setTimeout(() => setMood({ mood: 'idle', key }), ms);
+  }, []);
 
   const current = results.length;
   const done = current >= problem.steps.length;
@@ -56,6 +67,7 @@ export function Play({ mode, difficulty, types, paused, onStep, onProblemDone, o
 
   useEffect(() => () => {
     if (nextTimer.current !== null) window.clearTimeout(nextTimer.current);
+    if (moodTimer.current !== null) window.clearTimeout(moodTimer.current);
   }, []);
 
   const next = useCallback(() => {
@@ -81,6 +93,11 @@ export function Play({ mode, difficulty, types, paused, onStep, onProblemDone, o
       setFlash({ index: current, correct, key });
       if (correct) {
         setFeedback({ kind: 'correct', gained: r.gained, multiplier: r.multiplier, streak: r.streak, key });
+        react(r.milestone ? 'cheer' : 'happy', key, r.milestone ? 2200 : 1200);
+        // "+XP" floats up from the button that was tapped
+        const idx = Math.max(0, step.choices.indexOf(choice));
+        setFloats((fs) => [...fs.slice(-4), { id: key, text: `+${r.gained}`, left: ((idx + 0.5) / step.choices.length) * 100 }]);
+        window.setTimeout(() => setFloats((fs) => fs.filter((f) => f.id !== key)), 1000);
         if (r.milestone) {
           const rect = padRef.current?.getBoundingClientRect();
           onMilestone(rect ? rect.left + rect.width / 2 : window.innerWidth / 2, rect ? rect.top : window.innerHeight / 2, r.streak);
@@ -88,6 +105,7 @@ export function Play({ mode, difficulty, types, paused, onStep, onProblemDone, o
       } else {
         setFeedback({ kind: 'wrong', answer: step.answer, label: step.label, explain: step.explain, key });
         setShake(key);
+        react('oops', key, 2000);
       }
       if (newResults.length === problem.steps.length) {
         onProblemDone(problem, newResults.every(Boolean));
@@ -95,7 +113,7 @@ export function Play({ mode, difficulty, types, paused, onStep, onProblemDone, o
         if (correct) nextTimer.current = window.setTimeout(next, AUTO_NEXT_MS);
       }
     },
-    [done, paused, problem, current, results, onStep, onProblemDone, onMilestone, next],
+    [done, paused, problem, current, results, onStep, onProblemDone, onMilestone, next, react],
   );
 
   useEffect(() => {
@@ -155,7 +173,17 @@ export function Play({ mode, difficulty, types, paused, onStep, onProblemDone, o
       </div>
 
       <div className="play-bottom" ref={padRef}>
-        <Feedback state={feedback} />
+        <div className="floats" aria-hidden="true">
+          {floats.map((f) => (
+            <span key={f.id} className="float-xp" style={{ left: `${f.left}%` }}>
+              {f.text}
+            </span>
+          ))}
+        </div>
+        <div className="fb-row">
+          <Mascot mood={paused ? 'sleep' : mood.mood} moodKey={mood.key} size={64} className="play-mascot" />
+          <Feedback state={feedback} />
+        </div>
         {done ? (
           <div className="done-bar">
             <span>
@@ -188,7 +216,8 @@ export function Play({ mode, difficulty, types, paused, onStep, onProblemDone, o
       {paused && (
         <div className="paused-overlay" role="dialog" aria-modal="true" aria-label="Paused">
           <div className="paused-card">
-            <p>Block paused</p>
+            <Mascot mood="sleep" size={96} />
+            <p>Block paused. Bit is napping.</p>
             <button className="btn btn-primary btn-big" onClick={onResume} autoFocus>
               ▶ Resume
             </button>

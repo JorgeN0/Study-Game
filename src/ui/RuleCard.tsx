@@ -16,7 +16,7 @@ export function RuleCard({ render, result, flash }: Props) {
           <Tile key={n} name={n} value={inputValue(inputs, n)} />
         ))}
         <span className="rule-arrow" aria-hidden="true">→</span>
-        <div className={`tile tile-answer ${result ? (result.correct ? 'is-good' : 'is-bad') : 'is-current'} ${flashCls}`} key={flash?.key}>
+        <div className={`tile tile-answer ${result ? (result.correct ? 'is-good' : 'is-bad') : 'is-current'} ${flashCls} ${result ? 'pop' : ''}`} key={flash?.key}>
           <span className="tile-name">q★</span>
           <span className="tile-value">
             {result ? result.value : '?'}

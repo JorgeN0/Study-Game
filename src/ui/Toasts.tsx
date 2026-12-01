@@ -1,4 +1,6 @@
-export type Toast = { id: number; icon: string; title: string; body?: string };
+import type { ReactNode } from 'react';
+
+export type Toast = { id: number; icon: ReactNode; title: string; body?: string };
 
 export function Toasts({ toasts, onDismiss }: { toasts: Toast[]; onDismiss: (id: number) => void }) {
   return (

@@ -4,7 +4,17 @@ import { rankFor } from '../engine/scoring';
 import type { Mode } from '../topics/flipflops/generate';
 import { FF_TYPES, type FFType } from '../topics/flipflops/solve';
 import type { Difficulty } from '../topics/types';
+import { Mascot } from '../ui/art/Mascot';
+import { AchievementArt, ModeArt, RankBadge } from '../ui/art/doodles';
 import { DIFF_INFO, MODE_INFO, type Settings } from './state';
+
+function greeting(now: Date): string {
+  const h = now.getHours();
+  if (h < 5) return 'Late-night session!';
+  if (h < 12) return 'Good morning!';
+  if (h < 18) return 'Good afternoon!';
+  return 'Evening session!';
+}
 
 type Props = {
   progress: Progress;
@@ -27,11 +37,22 @@ export function Home({ progress, settings, blockRunning, onChange, onPlay, onSta
 
   return (
     <div className="home">
+      <section className="hero">
+        <Mascot mood="wave" size={104} label="Bit, your study buddy, waving" />
+        <div className="hero-text">
+          <h1>{greeting(new Date())}</h1>
+          <p>Short blocks, quick wins. Every right step scores. Let's flip some bits.</p>
+        </div>
+      </section>
+
       <section className="card rank-card" aria-label="Your rank">
         <div className="rank-top">
-          <div>
-            <div className="eyebrow">Rank</div>
-            <div className="rank-name">{rank.name}</div>
+          <div className="rank-id">
+            <RankBadge index={rank.index} size={58} />
+            <div>
+              <div className="eyebrow">Rank</div>
+              <div className="rank-name">{rank.name}</div>
+            </div>
           </div>
           <div className="rank-xp">
             <span className="mono">{progress.totalXp.toLocaleString()}</span> XP
@@ -103,8 +124,8 @@ export function Home({ progress, settings, blockRunning, onChange, onPlay, onSta
         <div className="modes">
           {(Object.keys(MODE_INFO) as Mode[]).map((m) => (
             <button key={m} className={`mode-card ${settings.mode === m ? 'last' : ''}`} onClick={() => onPlay(m)}>
-              <span className="mode-icon" aria-hidden="true">
-                {MODE_INFO[m].icon}
+              <span className="mode-icon">
+                <ModeArt mode={m} />
               </span>
               <span className="mode-name">{MODE_INFO[m].name}</span>
               <span className="mode-blurb">{MODE_INFO[m].blurb}</span>
@@ -122,8 +143,8 @@ export function Home({ progress, settings, blockRunning, onChange, onPlay, onSta
             const got = a.id in progress.achievements;
             return (
               <li key={a.id} className={got ? 'got' : ''}>
-                <span className="ach-icon" aria-hidden="true">
-                  {got ? a.icon : '🔒'}
+                <span className="ach-icon">
+                  <AchievementArt id={a.id} got={got} />
                 </span>
                 <span>
                   <strong>{a.name}</strong>

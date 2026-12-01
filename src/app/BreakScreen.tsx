@@ -1,3 +1,4 @@
+import { Mascot } from '../ui/art/Mascot';
 import { formatMs, isPaused, remainingMs, type TimerState } from '../engine/timer';
 
 type BreakProps = { timer: Extract<TimerState, { phase: 'break' }>; now: number; onSkip: () => void; onPause: () => void; onResume: () => void };
@@ -17,9 +18,7 @@ export function BreakScreen({ timer, now, onSkip, onPause, onResume }: BreakProp
   return (
     <div className="overlay break" role="dialog" aria-modal="true" aria-labelledby="break-h">
       <div className="overlay-card">
-        <div className="big-emoji" aria-hidden="true">
-          🚶
-        </div>
+        <Mascot mood={paused ? 'sleep' : 'stretch'} size={120} />
         <h2 id="break-h">{timer.long ? 'Long break' : 'Break time'}</h2>
         <div className="break-clock mono" role="timer" aria-label={`${formatMs(left)} left`}>
           {formatMs(left)}
@@ -45,9 +44,7 @@ export function BreakOver({ onStart, onDismiss }: { onStart: () => void; onDismi
   return (
     <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="bo-h">
       <div className="overlay-card">
-        <div className="big-emoji" aria-hidden="true">
-          🔔
-        </div>
+        <Mascot mood="wave" size={110} />
         <h2 id="bo-h">Break's over</h2>
         <p>Ready for the next 20 minutes?</p>
         <button className="btn btn-primary btn-big" onClick={onStart} autoFocus>
