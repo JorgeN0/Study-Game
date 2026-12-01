@@ -1,6 +1,4 @@
-# CLAUDE.md — Study Arcade
-
-Working name; rename freely. This file is the brief for building the app. Read it fully before writing code.
+# CLAUDE.md — Study A67777777777777yyyyyyyyyyyyyyyyyyyyyyyy1`        666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666 5 rename freely. This file is the brief for building the app. Read it fully before writing code.
 
 ## What this is
 
@@ -37,7 +35,9 @@ Commands (set these up):
 
 - `npm run dev`: local dev server
 - `npm test`: run all tests (must pass before any commit)
-- `npm run build`: production build (static files, deployable anywhere)
+- `npm run build`: typecheck (`tsc --noEmit`), then production build to `dist/` (static files, deployable anywhere)
+
+Waveform time is measured in eighths of a clock period (`UNITS_PER_PERIOD = 8` in `solve.ts`). Waveform answers are cross-checked against an independent time-stepped simulator in `simulate.testutil.ts`.
 
 ## Architecture
 
@@ -108,6 +108,11 @@ Asynchronous inputs are **active low** and override the clock:
    - Inputs change only in the middle of the low phase, a quarter period after an edge. That way the value just before every edge is unambiguous.
    - Difficulty settings: 4 edges (easy), 6 edges (medium), and a held-high T or JK=11 across several edges (a common trap).
 4. **Clear Boss.** Waveform mode plus one CLR′ or PRE′ low pulse. The pulse either covers an edge or falls between edges. The explanation must name the override ("CLR′ was 0 at edge 2, so Q is forced to 0").
+   - The moment the pulse goes low is its own step ("CLR′ drops: Q = ?"), placed in time order among the edge steps.
+   - At least one clocked edge always follows the pulse, so the "holds until the next edge" rule is always tested.
+   - Pulse start and end times are odd eighths of a period, so they never coincide with an edge or an input change.
+
+Rule Rush on Trap difficulty biases toward held T=1 and JK=11 cases. Tick Chain uses 4 ticks (Easy), 5–6 (Medium) and 6 with a held trap run (Trap).
 
 The player can choose which flip-flop types are included (default: all four), for example to drill only JK.
 
@@ -119,11 +124,11 @@ The player can choose which flip-flop types are included (default: all four), fo
 
 ## Game layer
 
-- **Points:** each correct step earns 10 × multiplier, where multiplier = 1 + floor(streak / 5), capped at 4. A wrong step resets the streak but never removes points.
+- **Points:** each correct step earns 10 × multiplier, where multiplier = 1 + floor(streak / 5), capped at 4. The streak includes the answer being scored, so the 5th correct step in a row already earns ×2. A wrong step resets the streak but never removes points.
 - **Feedback:** a correct answer gets a short rising chime and a brief color pulse on the answered cell. A wrong answer gets a soft low tone, a small shake (skipped under `prefers-reduced-motion`), and the explanation. Every 5-streak milestone gets a small celebration, such as a burst of particles drawn on canvas.
-- **Ranks by total XP:** Latch → Flip-Flop → Clocked → Edge-Triggered → Sequential Pro (thresholds kept in one config object).
+- **Ranks by total XP:** Latch → Flip-Flop → Clocked → Edge-Triggered → Sequential Pro (thresholds 0 / 1,000 / 3,000 / 7,500 / 15,000, kept in `src/engine/config.ts`).
 - **Achievements (starter set):** first 5-streak, first 10-streak, 20 correct waveform edges, a perfect Clear Boss run, 3 blocks completed in one day.
-- **Block timer:** a "Start block" button begins a 20:00 countdown, visible at all times but not distracting. At 0, the block summary appears: steps correct, accuracy, best streak, XP gained. Then a **5:00 break** countdown, and a **15:00 break** after every 3rd block. Break screens suggest standing up and moving, and say to stay off the phone. Blocks can be paused or skipped.
+- **Block timer:** a "Start block" button begins a 20:00 countdown, visible at all times but not distracting. At 0, the block summary appears: steps correct, accuracy, best streak, XP gained. Then a **5:00 break** countdown, and a **15:00 break** after every 3rd block. Break screens suggest standing up and moving, and say to stay off the phone. Blocks can be paused or skipped. A skipped block still shows its summary, but it doesn't count as completed: no credit toward "3 blocks in one day", and it doesn't advance the every-3rd-block long break. Steps answered outside a block still earn XP; only steps during a running block count toward the block summary.
 
 ## Design notes
 
