@@ -37,7 +37,12 @@ import { Toasts, type Toast } from '../ui/Toasts';
 import { useNow } from '../ui/useNow';
 import { BlockSummary } from './BlockSummary';
 import { BreakOver, BreakScreen } from './BreakScreen';
+import { Fight } from './Fight';
 import { Home } from './Home';
+import { WorldMap } from './WorldMap';
+import { getCourse, getProgress as getCourseProgress, renameCourse, setProgress as saveCourseProgress } from './courseStore';
+import { emptyCourseProgress, recordWin, type CourseProgress } from '../engine/battle';
+import type { Course } from '../topics/pdf/types';
 import { Play } from './Play';
 import { SettingsScreen } from './SettingsScreen';
 import {
@@ -48,7 +53,7 @@ import {
   type Settings,
 } from './state';
 
-type Screen = 'home' | 'play' | 'settings';
+type Screen = { name: 'home' } | { name: 'play' } | { name: 'settings' } | { name: 'world' } | { name: 'fight'; level: number; fight: number };
 
 /** useState that also mirrors into a ref (for handlers) and into localStorage. */
 function usePersisted<T>(key: string, sanitize: (raw: unknown) => T) {
@@ -76,11 +81,13 @@ export function App() {
     return ok;
   });
 
-  const [screen, setScreen] = useState<Screen>('home');
+  const [screen, setScreen] = useState<Screen>({ name: 'home' });
   const [streak, setStreak] = useState(0);
   const streakRef = useRef(0);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [breakOver, setBreakOver] = useState(false);
+  const [course, setCourse] = useState<Course | null>(null);
+  const [cprog, setCprog] = useState<CourseProgress>(emptyCourseProgress);
   const [rankUp, setRankUp] = useState<{ index: number; name: string; next?: string } | null>(null);
   const particles = useRef<ParticlesHandle>(null);
   const toastId = useRef(0);
@@ -91,6 +98,11 @@ export function App() {
   /* ---------- environment ---------- */
 
   useEffect(() => setMuted(settings.muted), [settings.muted]);
+
+  // Each new screen starts at the top (the map panel is sticky at the bottom, so taps there scroll the page).
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [screen]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -155,7 +167,7 @@ export function App() {
     setBlockStats(emptyBlockStats());
     setTimer(startBlock(Date.now()));
     setBreakOver(false);
-    setScreen('play');
+    setScreen({ name: 'play' });
   }, [setBlockStats, setTimer]);
 
   const onPause = () => setTimer(pause(timerRef.current, Date.now()));
@@ -172,7 +184,7 @@ export function App() {
   /* ---------- scoring ---------- */
 
   const onStep = useCallback(
-    (correct: boolean, ctx: { mode: Mode; label: string }): StepResult => {
+    (correct: boolean, ctx: { mode: string; label: string }): StepResult => {
       const r = scoreStep(streakRef.current, correct);
       streakRef.current = r.streak;
       setStreak(r.streak);
@@ -229,10 +241,30 @@ export function App() {
 
   const onPlay = (mode: Mode) => {
     changeSettings({ mode });
-    setScreen('play');
+    setScreen({ name: 'play' });
   };
 
   const paused = isPaused(timer) && timer.phase === 'block';
+
+  /* ---------- classes (PDF worlds) ---------- */
+  const openClass = (id: string) => {
+    const c = getCourse(id);
+    if (!c) {
+      pushToast({ icon: '⚠', title: 'Could not open that class', body: 'Its saved data is missing. Upload the PDF again.' });
+      return;
+    }
+    setCourse(c);
+    setCprog(getCourseProgress(id));
+    setScreen({ name: 'world' });
+  };
+  const updateCprog = (fn: (p: CourseProgress) => CourseProgress) => {
+    if (!course) return;
+    setCprog((prev) => {
+      const next = fn(prev);
+      saveCourseProgress(course.id, next);
+      return next;
+    });
+  };
   const mult = multiplier(streak);
   const xpShown = useCountUp(progress.totalXp);
   const closeRankUp = useCallback(() => setRankUp(null), []);
@@ -245,7 +277,7 @@ export function App() {
         Skip to content
       </a>
       <header className="topbar">
-        <button className="brand" onClick={() => setScreen('home')} aria-label="Study Arcade, home">
+        <button className="brand" onClick={() => setScreen({ name: 'home' })} aria-label="Study Arcade, home">
           <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
             <path d="M2 22h7V8h7v14h7V8h7" fill="none" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" />
           </svg>
@@ -271,7 +303,7 @@ export function App() {
           >
             {settings.muted ? '🔇' : '🔊'}
           </button>
-          <button className="icon-btn" onClick={() => setScreen('settings')} aria-label="Settings" title="Settings">
+          <button className="icon-btn" onClick={() => setScreen({ name: 'settings' })} aria-label="Settings" title="Settings">
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <circle cx="12" cy="12" r="3" />
               <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
@@ -280,8 +312,8 @@ export function App() {
         </div>
       </header>
 
-      <main id="main" className="main" key={screen}>
-        {screen === 'home' && (
+      <main id="main" className="main" key={screen.name}>
+        {screen.name === 'home' && (
           <Home
             progress={progress}
             settings={settings}
@@ -289,9 +321,10 @@ export function App() {
             onChange={changeSettings}
             onPlay={onPlay}
             onStartBlock={onStartBlock}
+            onOpenClass={openClass}
           />
         )}
-        {screen === 'play' && (
+        {screen.name === 'play' && (
           <Play
             mode={settings.mode}
             difficulty={settings.difficulty}
@@ -301,10 +334,45 @@ export function App() {
             onProblemDone={onProblemDone}
             onMilestone={onMilestone}
             onResume={onResume}
-            onExit={() => setScreen('home')}
+            onExit={() => setScreen({ name: 'home' })}
           />
         )}
-        {screen === 'settings' && (
+        {screen.name === 'world' && course && (
+          <WorldMap
+            course={course}
+            progress={cprog}
+            onPlay={(level, fight) => setScreen({ name: 'fight', level, fight })}
+            onHard={(hard) => updateCprog((p) => ({ ...p, hard }))}
+            onBack={() => setScreen({ name: 'home' })}
+            onRename={(name) => {
+              renameCourse(course.id, name);
+              setCourse({ ...course, name });
+            }}
+          />
+        )}
+        {screen.name === 'fight' && course && (
+          <Fight
+            course={course}
+            level={screen.level}
+            fight={screen.fight}
+            hard={cprog.hard}
+            flagged={cprog.flagged}
+            paused={paused}
+            onStep={onStep}
+            onMilestone={onMilestone}
+            onWin={(st) => updateCprog((p) => recordWin(p, screen.level, screen.fight, st))}
+            onFlag={(sid) => updateCprog((p) => ({ ...p, flagged: [...new Set([...p.flagged, sid])] }))}
+            onNext={() => {
+              const { level, fight } = screen;
+              if (fight < 2) setScreen({ name: 'fight', level, fight: fight + 1 });
+              else if (level + 1 < course.levels.length) setScreen({ name: 'fight', level: level + 1, fight: 0 });
+              else setScreen({ name: 'world' });
+            }}
+            onExit={() => setScreen({ name: 'world' })}
+            onResume={onResume}
+          />
+        )}
+        {screen.name === 'settings' && (
           <SettingsScreen
             settings={settings}
             storageOk={storageOk}
@@ -314,7 +382,7 @@ export function App() {
               streakRef.current = 0;
               setStreak(0);
             }}
-            onBack={() => setScreen('home')}
+            onBack={() => setScreen({ name: 'home' })}
           />
         )}
       </main>

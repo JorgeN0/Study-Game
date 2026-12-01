@@ -22,7 +22,9 @@ The first user is a CS student with ADHD and daytime drowsiness. He works in **2
 - Responsive from 400px wide (phone) up to desktop. Tap targets of at least 44px, because the main device is an iPad.
 - Light and dark themes, following `prefers-color-scheme`.
 
-Out of scope for v1: accounts, a server, multiplayer, leaderboards, importing study guides, and AI-generated content.
+Out of scope for v1: accounts, a server, multiplayer, leaderboards, and AI-generated content.
+
+Added after v1 (decided 2026-12-01): **Your classes**. Upload a class PDF and it becomes a world of levels and monster fights (spec below). It is built with no AI and needs no server.
 
 ## Stack
 
@@ -53,8 +55,11 @@ src/
   ui/            shared components: StepPad (0/1 buttons), TimingDiagram (SVG), Table, Feedback, Timer
     art/         hand-drawn SVG art: Bit the mascot, doodles (mode art, rank and achievement badges,
                  streak flame), drifting backdrop, sketch filters; all art motion lives in art.css
-  app/           screens: Home, Play, BlockSummary, Settings
+  app/           screens: Home, Play, BlockSummary, Settings, Classes (PDF upload), WorldMap, Fight
+  lib/pdfText.ts browser-only PDF text reader (pdf.js, loaded on demand)
 ```
+
+Other pieces: `topics/pdf/` (extract.ts: PDF lines → Course; generate.ts: seeded cloze/define questions), `engine/battle.ts` (enemies, damage, hearts, stars, level unlocks), and `app/courseStore.ts` (classes in localStorage, with an in-memory fallback when a class is too big to save).
 
 ### The topic-pack contract
 
@@ -124,6 +129,41 @@ The player can choose which flip-flop types are included (default: all four), fo
 - "T=0 means keep: q stays 0. (T is an instruction, not a value.)"
 - "At edge 3, read the inputs just before the clock drops: J=1, K=0, so Q is set to 1."
 
+## Topic pack 2: Your classes (PDF → world)
+
+The player uploads a class PDF. It is read **on the device** with pdf.js and never uploaded or committed. Keep course PDFs and anything built from them out of the repo.
+
+**Extraction** (`extract.ts`, pure and tested):
+- Removes headers and footers that repeat across pages, and page numbers.
+- Finds slide titles by font size.
+- Rejoins wrapped lines, and drops a line-break hyphen only when the joined word appears elsewhere in the PDF.
+- Splits sentences, keeping abbreviations like "e.g." intact.
+- Finds key terms by frequency and from definitions ("X is …", "X: …", "X means …"), then filters out:
+  - everyday words
+  - adverbs at either end of a phrase, and past tenses at the end
+  - "term + verb" phrases like "cache line holds"
+  - plurals, which merge into the singular
+  - single words without extra evidence (they must be defined, in a title, an acronym, hyphenated, or appear 3+ times)
+- Groups pages into at most about 10 levels.
+- A PDF with fewer than 12 usable sentences is rejected with a friendly message.
+
+**Questions** (`generate.ts`, seeded and pure, so different every run):
+- **Cloze:** a PDF sentence with 1 or 2 key terms blanked. Two blanks give two rewarded steps.
+- **Define:** "Which term does page N describe?", using the PDF's own definition.
+- **Correctness:** answers are always the PDF's exact text. Property tests check that filling the blanks rebuilds the sentence exactly, and that no wrong option appears in the sentence.
+- **Wrong options:** other key terms from the PDF, preferring the same level and the same shape. They match the answer's casing so capitalization never gives it away.
+- **Weakness:** a wrong option can occasionally also be true. The "Unfair question?" button removes that sentence from the class's pool for good.
+- **Explanations:** `Page N says: "…quote…"`.
+- These questions count for XP. That was the user's decision, and it's safe because the answer is the source text.
+
+**Fights** (`engine/battle.ts`):
+- Each level has 2 minion fights, then a boss. Beating the boss unlocks the next level.
+- Enemies are random and seeded: a hand-drawn monster assembled from parts (`ui/art/Monster.tsx`) and named after a term from the level.
+- A correct step deals 10 × multiplier damage. Every step also earns XP and counts toward the block summary, as in the other modes.
+- A wrong step is blocked: no damage, and the explanation is shown.
+- **Fights can't be lost by default.** Hard mode is opt-in per class: 5 hearts, a wrong step costs one, and at 0 you retry with new questions and a new enemy.
+- Stars come from fight accuracy: 3 at 90% or more, 2 at 70% or more, else 1. The best stars are kept.
+
 ## Game layer
 
 - **Points:** each correct step earns 10 × multiplier, where multiplier = 1 + floor(streak / 5), capped at 4. The streak includes the answer being scored, so the 5th correct step in a row already earns ×2. A wrong step resets the streak but never removes points.
@@ -151,7 +191,7 @@ The player can choose which flip-flop types are included (default: all four), fo
 4. **Synchronous counters** (7.2), including "what happens if it starts in an unused state."
 5. **K-maps** (3.x): minimum SoP and PoS, with answers checked by brute-force equivalence and literal count.
 6. **Math 142:** match functions to their Maclaurin series.
-7. **v2: study-guide import.** Turn an uploaded study guide into a topic checklist, mapped to existing generators. Any AI-generated question must be marked "unverified" and reviewed before it counts toward XP.
+7. **v2: deeper PDF classes.** Map sections of an uploaded PDF to the existing code generators (e.g. a flip-flop lecture also unlocks Waveform fights), and import checked decks from the deck kit (`study-arcade-deck-kit.zip`) for formula and template questions. Any AI-generated question must be marked "unverified" and reviewed before it counts toward XP.
 
 ## Rules for working in this repo
 

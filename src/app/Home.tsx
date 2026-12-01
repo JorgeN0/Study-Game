@@ -6,6 +6,7 @@ import { FF_TYPES, type FFType } from '../topics/flipflops/solve';
 import type { Difficulty } from '../topics/types';
 import { Mascot } from '../ui/art/Mascot';
 import { AchievementArt, ModeArt, RankBadge } from '../ui/art/doodles';
+import { Classes } from './Classes';
 import { DIFF_INFO, MODE_INFO, type Settings } from './state';
 
 function greeting(now: Date): string {
@@ -23,9 +24,10 @@ type Props = {
   onChange: (patch: Partial<Settings>) => void;
   onPlay: (mode: Mode) => void;
   onStartBlock: () => void;
+  onOpenClass: (id: string) => void;
 };
 
-export function Home({ progress, settings, blockRunning, onChange, onPlay, onStartBlock }: Props) {
+export function Home({ progress, settings, blockRunning, onChange, onPlay, onStartBlock, onOpenClass }: Props) {
   const rank = rankFor(progress.totalXp);
   const acc = progress.stepsTotal ? Math.round((100 * progress.stepsCorrect) / progress.stepsTotal) : null;
 
@@ -91,6 +93,8 @@ export function Home({ progress, settings, blockRunning, onChange, onPlay, onSta
           </button>
         </section>
       )}
+
+      <Classes onOpen={onOpenClass} />
 
       <section aria-labelledby="flipflops-h">
         <h2 id="flipflops-h" className="section-h">
