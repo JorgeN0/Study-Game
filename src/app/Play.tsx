@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Icon } from '../ui/icons';
 import type { StepResult } from '../engine/scoring';
 import { freshSeed } from '../lib/rng';
-import { generate, type Mode, type RuleRushRender, type TickChainRender, type WaveformRender } from '../topics/flipflops/generate';
+import type { RuleRushRender, TickChainRender, WaveformRender } from '../topics/flipflops/generate';
+import type { AnalysisRender, DesignMapsRender, StateTraceRender } from '../topics/sequential/generate';
+import { AnalysisView, DesignMapsView, StateTraceView } from '../ui/SeqViews';
 import { EQUATIONS, FF_TYPES, type FFType } from '../topics/flipflops/solve';
 import type { Difficulty, Problem } from '../topics/types';
 import { Mascot, type Mood } from '../ui/art/Mascot';
@@ -11,14 +14,14 @@ import { StepPad } from '../ui/StepPad';
 import { TickTable } from '../ui/TickTable';
 import { TimingDiagram } from '../ui/TimingDiagram';
 import type { Flash } from '../ui/types';
-import { MODE_INFO } from './state';
+import { generateAny, MODE_INFO, type AnyMode, type ModeGroup } from './modes';
 
 type Props = {
-  mode: Mode;
+  mode: AnyMode;
   difficulty: Difficulty;
   types: FFType[];
   paused: boolean;
-  onStep: (correct: boolean, ctx: { mode: Mode; label: string }) => StepResult;
+  onStep: (correct: boolean, ctx: { mode: string; label: string }) => StepResult;
   onProblemDone: (problem: Problem, allCorrect: boolean) => void;
   onMilestone: (x: number, y: number, streak: number) => void;
   onResume: () => void;
@@ -28,7 +31,7 @@ type Props = {
 const AUTO_NEXT_MS = 750;
 
 export function Play({ mode, difficulty, types, paused, onStep, onProblemDone, onMilestone, onResume, onExit }: Props) {
-  const make = useCallback(() => generate(mode, freshSeed(), difficulty, { types }), [mode, difficulty, types]);
+  const make = useCallback(() => generateAny(mode, freshSeed(), difficulty, types), [mode, difficulty, types]);
   const [problem, setProblem] = useState<Problem>(make);
   const [results, setResults] = useState<boolean[]>([]);
   const [feedback, setFeedback] = useState<FeedbackState>(null);
@@ -86,7 +89,7 @@ export function Play({ mode, difficulty, types, paused, onStep, onProblemDone, o
       if (done || paused) return;
       const step = problem.steps[current]!;
       const correct = choice === step.answer;
-      const r = onStep(correct, { mode: problem.mode as Mode, label: step.label });
+      const r = onStep(correct, { mode: problem.mode, label: step.label });
       const key = ++keyRef.current;
       const newResults = [...results, correct];
       setResults(newResults);
@@ -121,9 +124,11 @@ export function Play({ mode, difficulty, types, paused, onStep, onProblemDone, o
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
-      if (!done && problem.steps[current]?.choices.includes(e.key)) {
+      // Keys pick a choice case-insensitively ("a" answers state A, "x" answers X).
+      const hit = done ? undefined : problem.steps[current]?.choices.find((c) => c.toLowerCase() === e.key.toLowerCase());
+      if (hit !== undefined) {
         e.preventDefault();
-        answer(e.key);
+        answer(hit);
       } else if (done && (e.key === 'Enter' || e.key === ' ')) {
         e.preventDefault();
         next();
@@ -133,7 +138,7 @@ export function Play({ mode, difficulty, types, paused, onStep, onProblemDone, o
     return () => window.removeEventListener('keydown', onKey);
   }, [answer, next, done, problem, current]);
 
-  const info = MODE_INFO[problem.mode as Mode];
+  const info = MODE_INFO[problem.mode as AnyMode];
   const step = problem.steps[current];
   const wrongCount = results.filter((r) => !r).length;
 
@@ -144,7 +149,7 @@ export function Play({ mode, difficulty, types, paused, onStep, onProblemDone, o
           ← Modes
         </button>
         <h1 id="play-title" className="play-title">
-          <span aria-hidden="true">{info.icon}</span> {info.name}
+          <Icon name={info.icon} size={18} /> {info.name}
           <span className="play-count">#{count}</span>
         </h1>
         <ol className="dots" aria-label={`Step ${Math.min(current + 1, problem.steps.length)} of ${problem.steps.length}`}>
@@ -170,6 +175,15 @@ export function Play({ mode, difficulty, types, paused, onStep, onProblemDone, o
         {(problem.mode === 'waveform' || problem.mode === 'clear-boss') && (
           <TimingDiagram render={problem.render as WaveformRender} results={results} current={current} flash={flash} />
         )}
+        {problem.mode === 'state-trace' && (
+          <StateTraceView render={problem.render as StateTraceRender} steps={problem.steps} results={results} current={current} flash={flash} />
+        )}
+        {problem.mode === 'design-maps' && (
+          <DesignMapsView render={problem.render as DesignMapsRender} steps={problem.steps} results={results} current={current} flash={flash} />
+        )}
+        {problem.mode === 'analysis' && (
+          <AnalysisView render={problem.render as AnalysisRender} steps={problem.steps} results={results} current={current} flash={flash} />
+        )}
       </div>
 
       <div className="play-bottom" ref={padRef}>
@@ -194,24 +208,11 @@ export function Play({ mode, difficulty, types, paused, onStep, onProblemDone, o
             </button>
           </div>
         ) : (
-          step && <StepPad label={stepQuestion(problem.mode as Mode, step.label)} choices={step.choices} onAnswer={answer} disabled={paused} shake={shake} />
+          step && <StepPad label={stepQuestion(problem.mode, step.label)} choices={step.choices} onAnswer={answer} disabled={paused} shake={shake} />
         )}
       </div>
 
-      <details className="rules-ref">
-        <summary>Rules reference</summary>
-        <ul>
-          {FF_TYPES.map((t) => (
-            <li key={t}>
-              <strong>{t}</strong>: <span className="mono">{EQUATIONS[t]}</span> — {RULE_TEXT[t]}
-            </li>
-          ))}
-          <li>
-            Trailing edge: Q changes when the clock goes 1 → 0, using the inputs just before the drop.
-          </li>
-          <li>CLR′ / PRE′ are active low: while low, Q is forced to 0 / 1 and the clock is ignored.</li>
-        </ul>
-      </details>
+      <RulesRef group={info.group} mode={problem.mode} />
 
       {paused && (
         <div className="paused-overlay" role="dialog" aria-modal="true" aria-label="Paused">
@@ -219,7 +220,7 @@ export function Play({ mode, difficulty, types, paused, onStep, onProblemDone, o
             <Mascot mood="sleep" size={96} />
             <p>Block paused. Bit is napping.</p>
             <button className="btn btn-primary btn-big" onClick={onResume} autoFocus>
-              ▶ Resume
+              <Icon name="play" size={16} /> Resume
             </button>
           </div>
         </div>
@@ -235,9 +236,70 @@ const RULE_TEXT: Record<FFType, string> = {
   JK: '10 set, 01 reset, 00 keep, 11 toggle',
 };
 
-function stepQuestion(mode: Mode, label: string): string {
+function stepQuestion(mode: string, label: string): string {
   if (mode === 'rule-rush') return 'q★ = ?';
   if (mode === 'tick-chain') return `${label}: q★ = ?`;
+  if (mode === 'state-trace' || mode === 'design-maps' || mode === 'analysis') return `${label} = ?`;
   if (label.startsWith('Edge')) return `Q after ${label.toLowerCase()} = ?`;
   return `${label}: Q = ?`;
+}
+
+/** Collapsible rules for the current mode: the reference a student would have on a summary sheet. */
+function RulesRef({ group, mode }: { group: ModeGroup; mode: string }) {
+  return (
+    <details className="rules-ref">
+      <summary>Rules reference</summary>
+      {mode === 'state-trace' ? (
+        <ul>
+          <li>Read the row of the present state. The next state comes from the column for this x.</li>
+          <li>Moore: z depends only on the state, so it's known even after the last input.</li>
+          <li>Mealy: z depends on the state and x; past the last input it can't be known.</li>
+        </ul>
+      ) : mode === 'design-maps' ? (
+        <table className="seq-table excite-ref">
+          <thead>
+            <tr>
+              <th scope="col">q→q★</th>
+              <th scope="col">D</th>
+              <th scope="col">T</th>
+              <th scope="col">S R</th>
+              <th scope="col">J K</th>
+            </tr>
+          </thead>
+          <tbody>
+            {[
+              ['0→0', '0', '0', '0 X', '0 X'],
+              ['0→1', '1', '1', '1 0', '1 X'],
+              ['1→0', '0', '1', '0 1', 'X 1'],
+              ['1→1', '1', '0', 'X 0', 'X 0'],
+            ].map((r) => (
+              <tr key={r[0]}>
+                {r.map((c, i) => (
+                  <td key={i} className="mono">
+                    {c}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <ul>
+          {FF_TYPES.map((t) => (
+            <li key={t}>
+              <strong>{t}</strong>: <span className="mono">{EQUATIONS[t]}</span> — {RULE_TEXT[t]}
+            </li>
+          ))}
+          {group === 'flipflops' ? (
+            <>
+              <li>Trailing edge: Q changes when the clock goes 1 → 0, using the inputs just before the drop.</li>
+              <li>CLR′ / PRE′ are active low: while low, Q is forced to 0 / 1 and the clock is ignored.</li>
+            </>
+          ) : (
+            <li>Evaluate each input equation with the row's present values, then apply the flip-flop's rule.</li>
+          )}
+        </ul>
+      )}
+    </details>
+  );
 }

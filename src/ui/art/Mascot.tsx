@@ -1,6 +1,7 @@
 /**
- * "Bit": the study buddy. A little chip creature with pin legs and a
- * square-wave antenna whose light blinks like a clock. Hand-drawn SVG.
+ * "Bit": the study buddy. A small bench instrument with a phosphor screen for
+ * a face, a probe lead with a clock LED, and two little stand legs.
+ * Clean line art; the screen stays dark in both themes, like a real scope.
  */
 export type Mood = 'idle' | 'happy' | 'oops' | 'cheer' | 'sleep' | 'stretch' | 'wave';
 
@@ -13,14 +14,25 @@ type Props = {
   label?: string;
 };
 
-const ARMS_DOWN = { l: 'M27 68 Q17 76 19 86', r: 'M93 68 Q103 76 101 86' };
-const ARMS_UP = { l: 'M27 62 Q14 50 17 37', r: 'M93 62 Q106 50 103 37' };
-const ARMS_WAVE = { l: 'M27 68 Q17 76 19 86', r: 'M93 62 Q108 52 104 38' };
+const ARMS_DOWN = { l: 'M24 62 L15 72 L17 83', r: 'M96 62 L105 72 L103 83' };
+const ARMS_UP = { l: 'M24 56 L13 45 L15 33', r: 'M96 56 L107 45 L105 33' };
+const ARMS_WAVE = { l: 'M24 62 L15 72 L17 83', r: 'M96 56 L108 47 L106 35' };
+
+/** Mouths are tiny traces. */
+const MOUTH: Record<Mood, string> = {
+  idle: 'M49 67 H56 V64 H64 V67 H71',
+  wave: 'M49 67 H56 V64 H64 V67 H71',
+  happy: 'M48 63.5 V68.5 H72 V63.5',
+  cheer: 'M46 62.5 V69.5 H74 V62.5',
+  oops: 'M49 67.5 L53 65 L57 67.5 L61 65 L65 67.5 L69 65',
+  sleep: 'M53 67 H67',
+  stretch: 'M53 67 H67',
+};
 
 export function Mascot({ mood = 'idle', moodKey, size = 96, className = '', label }: Props) {
   const arms = mood === 'cheer' || mood === 'stretch' ? ARMS_UP : mood === 'wave' ? ARMS_WAVE : ARMS_DOWN;
-  const eyesClosed = mood === 'sleep' || mood === 'stretch';
-  const happyEyes = mood === 'happy' || mood === 'cheer';
+  const closed = mood === 'sleep' || mood === 'stretch';
+  const happy = mood === 'happy' || mood === 'cheer';
   return (
     <span
       className={`mascot mood-${mood} ${className}`}
@@ -30,20 +42,16 @@ export function Mascot({ mood = 'idle', moodKey, size = 96, className = '', labe
       aria-hidden={label ? undefined : true}
     >
       <span className="mascot-motion" key={`${mood}-${moodKey ?? ''}`}>
-        <svg viewBox="0 0 120 120" width={size} height={size} className="mascot-svg boil">
-          {/* shadow */}
-          <ellipse className="m-shadow" cx="60" cy="112" rx="30" ry="4" />
+        <svg viewBox="0 0 120 120" width={size} height={size} className="mascot-svg">
+          <ellipse className="m-shadow" cx="60" cy="111" rx="28" ry="3" />
 
-          {/* antenna: a little square wave with a clock light */}
-          <path className="m-line" d="M60 37 V30 H67 V22 H60 V14" fill="none" />
-          <circle className="m-light" cx="60" cy="10" r="4.5" />
+          {/* probe lead + clock LED */}
+          <path className="m-line" d="M76 30 C76 22 84 21 86 15" fill="none" />
+          <circle className="m-light" cx="87.5" cy="11.5" r="4" />
 
-          {/* legs (IC pins) */}
-          <g className="m-legs">
-            <path className="m-line" d="M44 94 L43 106 L38 107" fill="none" />
-            <path className="m-line" d="M60 95 L60 107" fill="none" />
-            <path className="m-line" d="M76 94 L77 106 L82 107" fill="none" />
-          </g>
+          {/* stand legs */}
+          <path className="m-line" d="M40 92 V104 H33" fill="none" />
+          <path className="m-line" d="M80 92 V104 H87" fill="none" />
 
           {/* arms */}
           <g className="m-arms">
@@ -51,70 +59,63 @@ export function Mascot({ mood = 'idle', moodKey, size = 96, className = '', labe
             <path className="m-line m-arm-r" d={arms.r} fill="none" />
           </g>
 
-          {/* body */}
-          <path
-            className="m-body"
-            d="M30 40 C45 33 78 34 92 39 C97 55 98 78 93 92 C76 98 44 98 28 93 C23 76 23 55 30 40 Z"
-          />
-          <path className="m-belly" d="M38 47 C52 43 70 43 84 47" fill="none" />
-          <circle className="m-notch" cx="38" cy="86" r="2.4" />
-
-          {/* cheeks */}
-          <ellipse className="m-cheek" cx="40" cy="73" rx="5" ry="3" />
-          <ellipse className="m-cheek" cx="80" cy="73" rx="5" ry="3" />
-
-          {/* eyes */}
-          <g className="m-eyes">
-            {eyesClosed ? (
-              <>
-                <path className="m-line" d="M41 62 Q47 66 53 62" fill="none" />
-                <path className="m-line" d="M67 62 Q73 66 79 62" fill="none" />
-              </>
-            ) : happyEyes ? (
-              <>
-                <path className="m-line" d="M41 64 Q47 55 53 64" fill="none" />
-                <path className="m-line" d="M67 64 Q73 55 79 64" fill="none" />
-              </>
-            ) : (
-              <>
-                <ellipse className="m-eye" cx="47" cy={mood === 'oops' ? 63 : 60} rx="5" ry="6.5" />
-                <ellipse className="m-eye" cx="73" cy={mood === 'oops' ? 63 : 60} rx="5" ry="6.5" />
-                <circle className="m-glint" cx="49" cy={mood === 'oops' ? 61 : 58} r="1.7" />
-                <circle className="m-glint" cx="75" cy={mood === 'oops' ? 61 : 58} r="1.7" />
-                {mood === 'oops' && (
-                  <>
-                    <path className="m-line" d="M40 52 L52 55" fill="none" />
-                    <path className="m-line" d="M80 52 L68 55" fill="none" />
-                  </>
-                )}
-              </>
-            )}
+          {/* case */}
+          <rect className="m-body" x="24" y="30" width="72" height="62" rx="9" />
+          <rect className="m-screen" x="31" y="37" width="58" height="40" rx="4" />
+          <path className="m-graticule" d="M60 39 V75 M33 57 H87" />
+          <g className="m-scan-clip">
+            <rect className="m-scan" x="32" y="38" width="56" height="3" />
           </g>
 
-          {/* mouth */}
-          {mood === 'happy' || mood === 'cheer' ? (
-            <path className="m-mouth-open" d="M50 74 Q60 89 70 74 Z" />
-          ) : mood === 'oops' ? (
-            <path className="m-line" d="M51 80 q4.5 -4 9 0 q4.5 4 9 0" fill="none" />
-          ) : mood === 'sleep' ? (
-            <ellipse className="m-mouth-open" cx="60" cy="79" rx="3" ry="2.5" />
-          ) : (
-            <path className="m-line" d="M53 76 Q60 82 67 76" fill="none" />
-          )}
+          {/* face, drawn on the screen */}
+          <g className="m-face">
+            <g className="m-eyes">
+              {closed ? (
+                <>
+                  <path d="M44 53 Q48 56 52 53" />
+                  <path d="M68 53 Q72 56 76 53" />
+                </>
+              ) : happy ? (
+                <>
+                  <path d="M43.5 55 L48 50 L52.5 55" />
+                  <path d="M67.5 55 L72 50 L76.5 55" />
+                </>
+              ) : mood === 'oops' ? (
+                <>
+                  <circle className="m-dot" cx="48" cy="54" r="2.6" />
+                  <circle className="m-dot" cx="72" cy="54" r="2.6" />
+                </>
+              ) : (
+                <>
+                  <path d="M48 49.5 V56.5" />
+                  <path d="M72 49.5 V56.5" />
+                </>
+              )}
+            </g>
+            <path className="m-mouth" d={MOUTH[mood]} />
+          </g>
 
-          {/* extras */}
-          {mood === 'oops' && <path className="m-sweat" d="M95 46 C99 52 100 56 96 58 C92 58 92 53 95 46 Z" />}
+          {/* front panel: two knobs and a vent */}
+          <circle className="m-knob" cx="38" cy="84.5" r="3" />
+          <circle className="m-knob" cx="47" cy="84.5" r="3" />
+          <path className="m-line m-vent" d="M64 84.5 H84" fill="none" />
+
+          {mood === 'oops' && (
+            <text className="m-note" x="99" y="34">
+              ?
+            </text>
+          )}
           {mood === 'sleep' && (
             <g className="m-zzz">
-              <text x="92" y="34">z</text>
-              <text x="101" y="22">z</text>
+              <text x="96" y="34">z</text>
+              <text x="104" y="22">z</text>
             </g>
           )}
           {mood === 'cheer' && (
             <g className="m-sparks">
-              <path d="M12 26 l4 0 M14 24 l0 4" />
-              <path d="M104 20 l5 0 M106.5 17.5 l0 5" />
-              <path d="M20 10 l3 0 M21.5 8.5 l0 3" />
+              <path d="M10 26 h6 M13 23 v6" />
+              <path d="M104 18 h6 M107 15 v6" />
+              <path d="M20 9 h4 M22 7 v4" />
             </g>
           )}
         </svg>

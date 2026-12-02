@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Icon } from '../ui/icons';
 import {
   FIGHTS_PER_LEVEL,
   HEARTS,
@@ -225,7 +226,7 @@ export function Fight(props: Props) {
             <div className="hearts" aria-label={`${state.hearts} of ${HEARTS} hearts left`}>
               {Array.from({ length: HEARTS }, (_, i) => (
                 <span key={i} className={i < state.hearts! ? 'heart on' : 'heart'} aria-hidden="true">
-                  ♥
+                  <Icon name="heart" size={22} />
                 </span>
               ))}
             </div>
@@ -315,7 +316,7 @@ export function Fight(props: Props) {
             <div className="stars-big" aria-label={`${starsFor(state)} of 3 stars`}>
               {[0, 1, 2].map((i) => (
                 <span key={i} className={i < starsFor(state) ? 'star on' : 'star'} style={{ animationDelay: `${0.15 * i}s` }} aria-hidden="true">
-                  ★
+                  <Icon name="star" size={40} />
                 </span>
               ))}
             </div>
@@ -327,7 +328,7 @@ export function Fight(props: Props) {
                 {kind === 'boss' ? 'Next level ▸' : 'Next fight ▸'}
               </button>
             )}
-            {kind === 'boss' && isLastLevel && <p>That was the final boss of this class. 🎓</p>}
+            {kind === 'boss' && isLastLevel && <p>That was the final boss of this class.</p>}
             <button className="link-btn" onClick={onExit}>
               Back to map
             </button>

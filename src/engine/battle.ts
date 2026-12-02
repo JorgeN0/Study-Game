@@ -26,8 +26,8 @@ export type Enemy = { name: string; kind: EnemyKind; maxHp: number; look: Monste
 
 export const fightKind = (fight: number): EnemyKind => (fight === FIGHTS_PER_LEVEL - 1 ? 'boss' : 'minion');
 
-const ADJ = ['Grumpy', 'Sneaky', 'Fuzzy', 'Wobbly', 'Static', 'Glitchy', 'Sleepy', 'Spiky', 'Rusty', 'Jittery', 'Noisy', 'Tangled'];
-const CREATURE = ['Gremlin', 'Slime', 'Bugbear', 'Imp', 'Golem', 'Wisp', 'Goblin', 'Blob', 'Sprite', 'Troll'];
+const ADJ = ['Rogue', 'Static', 'Noisy', 'Stray', 'Floating', 'Corrupt', 'Unstable', 'Hollow', 'Feral', 'Spiking', 'Drifting', 'Metastable'];
+const CREATURE = ['Phantom', 'Daemon', 'Glitch', 'Wraith', 'Specter', 'Echo', 'Fault', 'Gremlin', 'Revenant', 'Shade'];
 const BOSS = ['Overlord of', 'Titan of', 'Keeper of', 'Lord of', 'Warden of'];
 const TAUNTS = [
   'Bet you skipped this slide.',

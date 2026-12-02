@@ -1,4 +1,5 @@
 import { formatMs, isPaused, remainingMs, type TimerState } from '../engine/timer';
+import { Icon } from './icons';
 
 type Props = {
   timer: TimerState;
@@ -14,7 +15,7 @@ export function TimerPill({ timer, now, onStart, onPause, onResume, onSkip }: Pr
   if (timer.phase === 'idle') {
     return (
       <button className="timer-pill timer-start" onClick={onStart}>
-        <span aria-hidden="true">▶</span> Start block
+        <Icon name="play" size={14} /> Start block
       </button>
     );
   }
@@ -32,7 +33,7 @@ export function TimerPill({ timer, now, onStart, onPause, onResume, onSkip }: Pr
         <span className="timer-what">{what}</span> <span className="mono">{formatMs(left)}</span>
       </span>
       <button className="icon-btn" onClick={paused ? onResume : onPause} aria-label={paused ? 'Resume' : 'Pause'} title={paused ? 'Resume' : 'Pause'}>
-        {paused ? '▶' : '❚❚'}
+        <Icon name={paused ? 'play' : 'pause'} size={16} />
       </button>
       <button className="icon-btn" onClick={onSkip} aria-label={`Skip ${what.toLowerCase()}`} title={`Skip ${what.toLowerCase()}`}>
         ⏭

@@ -1,4 +1,5 @@
 import { Mascot } from '../ui/art/Mascot';
+import { Icon } from '../ui/icons';
 import { formatMs, isPaused, remainingMs, type TimerState } from '../engine/timer';
 
 type BreakProps = { timer: Extract<TimerState, { phase: 'break' }>; now: number; onSkip: () => void; onPause: () => void; onResume: () => void };
@@ -29,7 +30,7 @@ export function BreakScreen({ timer, now, onSkip, onPause, onResume }: BreakProp
         </ul>
         <div className="row-btns">
           <button className="btn" onClick={paused ? onResume : onPause}>
-            {paused ? '▶ Resume' : '❚❚ Pause'}
+            {paused ? <><Icon name="play" size={16} /> Resume</> : <><Icon name="pause" size={16} /> Pause</>}
           </button>
           <button className="btn" onClick={onSkip}>
             ⏭ Skip break

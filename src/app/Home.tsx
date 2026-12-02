@@ -1,13 +1,12 @@
 import { ACHIEVEMENTS } from '../engine/achievements';
 import type { Progress } from '../engine/progress';
 import { rankFor } from '../engine/scoring';
-import type { Mode } from '../topics/flipflops/generate';
-import { FF_TYPES, type FFType } from '../topics/flipflops/solve';
-import type { Difficulty } from '../topics/types';
+import { Icon } from '../ui/icons';
 import { Mascot } from '../ui/art/Mascot';
-import { AchievementArt, ModeArt, RankBadge } from '../ui/art/doodles';
+import { AchievementArt, RankBadge } from '../ui/art/doodles';
+import { finalLabel } from './Cabinet';
 import { Classes } from './Classes';
-import { DIFF_INFO, MODE_INFO, type Settings } from './state';
+import { CABINETS, modesOf, type CabinetId } from './modes';
 
 function greeting(now: Date): string {
   const h = now.getHours();
@@ -19,23 +18,15 @@ function greeting(now: Date): string {
 
 type Props = {
   progress: Progress;
-  settings: Settings;
   blockRunning: boolean;
-  onChange: (patch: Partial<Settings>) => void;
-  onPlay: (mode: Mode) => void;
+  onOpenCabinet: (id: CabinetId) => void;
   onStartBlock: () => void;
   onOpenClass: (id: string) => void;
 };
 
-export function Home({ progress, settings, blockRunning, onChange, onPlay, onStartBlock, onOpenClass }: Props) {
+export function Home({ progress, blockRunning, onOpenCabinet, onStartBlock, onOpenClass }: Props) {
   const rank = rankFor(progress.totalXp);
   const acc = progress.stepsTotal ? Math.round((100 * progress.stepsCorrect) / progress.stepsTotal) : null;
-
-  const toggleType = (t: FFType) => {
-    const has = settings.types.includes(t);
-    const next = has ? settings.types.filter((x) => x !== t) : FF_TYPES.filter((x) => x === t || settings.types.includes(x));
-    if (next.length > 0) onChange({ types: next });
-  };
 
   return (
     <div className="home">
@@ -43,7 +34,7 @@ export function Home({ progress, settings, blockRunning, onChange, onPlay, onSta
         <Mascot mood="wave" size={104} label="Bit, your study buddy, waving" />
         <div className="hero-text">
           <h1>{greeting(new Date())}</h1>
-          <p>Short blocks, quick wins. Every right step scores. Let's flip some bits.</p>
+          <p>Short blocks, quick wins. Pick a class cabinet; every right step scores.</p>
         </div>
       </section>
 
@@ -89,54 +80,35 @@ export function Home({ progress, settings, blockRunning, onChange, onPlay, onSta
             <p>Focus for 20, then a 5-minute break. Every 3rd block earns a 15-minute break.</p>
           </div>
           <button className="btn btn-primary btn-big" onClick={onStartBlock}>
-            ▶ Start block
+            <Icon name="play" size={16} /> Start block
           </button>
         </section>
       )}
 
-      <Classes onOpen={onOpenClass} />
-
-      <section aria-labelledby="flipflops-h">
-        <h2 id="flipflops-h" className="section-h">
-          CSCE 211 · Flip-Flops
+      <section aria-labelledby="cab-h">
+        <h2 id="cab-h" className="section-h">
+          Your cabinets
         </h2>
-
-        <div className="options">
-          <fieldset className="chips">
-            <legend>Flip-flop types</legend>
-            {FF_TYPES.map((t) => (
-              <label key={t} className={`chip ${settings.types.includes(t) ? 'on' : ''}`}>
-                <input type="checkbox" checked={settings.types.includes(t)} onChange={() => toggleType(t)} />
-                <span aria-hidden="true">{settings.types.includes(t) ? '✓ ' : ''}</span>
-                {t}
-              </label>
-            ))}
-          </fieldset>
-
-          <fieldset className="segmented">
-            <legend>Difficulty</legend>
-            {(Object.keys(DIFF_INFO) as Difficulty[]).map((d) => (
-              <label key={d} className={`seg ${settings.difficulty === d ? 'on' : ''}`} title={DIFF_INFO[d].blurb}>
-                <input type="radio" name="difficulty" checked={settings.difficulty === d} onChange={() => onChange({ difficulty: d })} />
-                {DIFF_INFO[d].name}
-              </label>
-            ))}
-          </fieldset>
-          <p className="option-note">{DIFF_INFO[settings.difficulty].blurb}</p>
-        </div>
-
-        <div className="modes">
-          {(Object.keys(MODE_INFO) as Mode[]).map((m) => (
-            <button key={m} className={`mode-card ${settings.mode === m ? 'last' : ''}`} onClick={() => onPlay(m)}>
-              <span className="mode-icon">
-                <ModeArt mode={m} />
-              </span>
-              <span className="mode-name">{MODE_INFO[m].name}</span>
-              <span className="mode-blurb">{MODE_INFO[m].blurb}</span>
-            </button>
-          ))}
+        <div className="cabinets">
+          {CABINETS.map((c) => {
+            const ready = c.groups.length > 0;
+            const modes = c.groups.reduce((n, g) => n + modesOf(g).length, 0);
+            return (
+              <button key={c.id} className={`cabinet-card ${ready ? 'ready' : 'soon'}`} onClick={() => ready && onOpenCabinet(c.id)} disabled={!ready}>
+                <span className="cab-top">
+                  <span className="cab-code mono">{c.code}</span>
+                  <span className="final-chip">{finalLabel(c.final)}</span>
+                </span>
+                <span className="cab-name">{c.name}</span>
+                <span className="cab-blurb">{c.blurb}</span>
+                <span className="cab-foot">{ready ? `${modes} modes` : 'Coming soon'}</span>
+              </button>
+            );
+          })}
         </div>
       </section>
+
+      <Classes onOpen={onOpenClass} />
 
       <section aria-labelledby="ach-h">
         <h2 id="ach-h" className="section-h">

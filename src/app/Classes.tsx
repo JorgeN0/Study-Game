@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Icon } from '../ui/icons';
 import { FIGHTS_PER_LEVEL, totalStars } from '../engine/battle';
 import { NoTextError, readPdf } from '../lib/pdfText';
 import { buildCourse } from '../topics/pdf/extract';
@@ -84,8 +85,8 @@ export function Classes({ onOpen }: Props) {
             <span style={{ transform: `scaleX(${up.done / up.total})` }} />
           </div>
         )}
-        {up.state === 'error' && <p className="warn-text">⚠ {up.msg}</p>}
-        {warn && <p className="warn-text">⚠ {warn}</p>}
+        {up.state === 'error' && <p className="warn-text"><Icon name="warn" size={18} /> {up.msg}</p>}
+        {warn && <p className="warn-text"><Icon name="warn" size={18} /> {warn}</p>}
 
         {list.length > 0 && (
           <ul className="class-list">
@@ -121,7 +122,7 @@ export function Classes({ onOpen }: Props) {
                     </span>
                   ) : (
                     <button className="icon-btn" aria-label={`Delete ${m.name}`} title="Delete class" onClick={() => setConfirmDel(m.id)}>
-                      🗑
+                      <Icon name="trash" size={20} />
                     </button>
                   )}
                 </li>

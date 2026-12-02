@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { FIGHTS_PER_LEVEL, fightKind, levelUnlocked, nextFight, totalStars, type CourseProgress } from '../engine/battle';
 import type { Course } from '../topics/pdf/types';
 import { Mascot } from '../ui/art/Mascot';
+import { Icon } from '../ui/icons';
 
 type Props = {
   course: Course;
@@ -24,13 +25,12 @@ export function WorldMap({ course, progress, onPlay, onHard, onBack, onRename }:
   const [sel, setSel] = useState(frontier);
   const xs = course.levels.map((_, i) => [50, 76, 50, 24][i % 4]!);
   const height = n * ROW + 20;
+  // A circuit-board trace: out of each pad's side, across to the next pad's
+  // column, then down into its top. It never crosses a pad or a label.
   const pathD = xs
     .map((x, i) => {
       const y = i * ROW + 50;
-      if (i === 0) return `M ${x} ${y}`;
-      const py = (i - 1) * ROW + 50;
-      const px = xs[i - 1]!;
-      return `C ${px} ${py + ROW * 0.55}, ${x} ${y - ROW * 0.55}, ${x} ${y}`;
+      return i === 0 ? `M ${x} ${y}` : `H ${x} V ${y}`;
     })
     .join(' ');
 
@@ -56,11 +56,11 @@ export function WorldMap({ course, progress, onPlay, onHard, onBack, onRename }:
                 if (n) onRename(n.slice(0, 60));
               }}
             >
-              ✎
+              <Icon name="pencil" size={18} />
             </button>
           </h1>
           <p className="fine">
-            {course.pageCount} pages · {n} levels · {totalStars(progress)} / {n * FIGHTS_PER_LEVEL * 3} ★
+            {course.pageCount} pages · {n} levels · <Icon name="star" size={14} /> {totalStars(progress)} / {n * FIGHTS_PER_LEVEL * 3}
           </p>
         </div>
         <label className="switch hard-switch" title="5 hearts per fight. Lose them all and you retry with new questions.">
@@ -92,14 +92,14 @@ export function WorldMap({ course, progress, onPlay, onHard, onBack, onRename }:
                 aria-label={`Level ${i + 1}: ${l.title}${open ? '' : ' (locked)'}${cleared ? ' (cleared)' : ''}`}
                 aria-pressed={i === sel}
               >
-                {open ? (cleared ? '✓' : i + 1) : '🔒'}
+                {open ? cleared ? <Icon name="check" size={28} /> : String(i + 1).padStart(2, '0') : <Icon name="lock" size={24} />}
               </button>
               <span className="map-label">
                 <span className="map-title">{l.title}</span>
                 <span className="map-stars" aria-hidden="true">
                   {[0, 1, 2].map((f) => (
                     <span key={f} className={(st[f] ?? 0) > 0 ? 'on' : ''}>
-                      ★
+                      <Icon name="star" size={13} />
                     </span>
                   ))}
                 </span>
@@ -132,15 +132,25 @@ export function WorldMap({ course, progress, onPlay, onHard, onBack, onRename }:
                   onClick={() => onPlay(sel, f)}
                 >
                   <span className="fight-chip-icon" aria-hidden="true">
-                    {fightKind(f) === 'boss' ? '👑' : '⚔️'}
+                    <Icon name={fightKind(f) === 'boss' ? 'crown' : 'sword'} size={22} />
                   </span>
                   <span>{fightKind(f) === 'boss' ? 'Boss' : `Fight ${f + 1}`}</span>
                   {(lp?.stars[f] ?? 0) > 0 ? (
                     <span className="fight-chip-stars" aria-label={`${lp!.stars[f]} stars`}>
-                      {'★'.repeat(lp!.stars[f]!)}
+                      {Array.from({ length: lp!.stars[f]! }, (_, k) => (
+                        <Icon key={k} name="star" size={14} />
+                      ))}
                     </span>
                   ) : (
-                    <span className="fight-chip-sub">{avail ? 'Play' : '🔒 Locked'}</span>
+                    <span className="fight-chip-sub">
+                      {avail ? (
+                        'Play'
+                      ) : (
+                        <>
+                          <Icon name="lock" size={14} /> Locked
+                        </>
+                      )}
+                    </span>
                   )}
                 </button>
               );

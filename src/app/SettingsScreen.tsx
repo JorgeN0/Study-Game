@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Icon } from '../ui/icons';
 import type { Settings, Theme } from './state';
 
 type Props = {
@@ -37,7 +38,7 @@ export function SettingsScreen({ settings, storageOk, onChange, onReset, onBack 
 
       <div className="card">
         <h2>Progress</h2>
-        {!storageOk && <p className="warn-text">⚠ This browser isn't saving progress (storage is blocked). You can still play.</p>}
+        {!storageOk && <p className="warn-text"><Icon name="warn" size={18} /> This browser isn't saving progress (storage is blocked). You can still play.</p>}
         {confirming ? (
           <div className="row-btns">
             <span>Erase all XP, achievements and stats?</span>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Icon } from '../ui/icons';
 import { checkAchievements } from '../engine/achievements';
 import {
   emptyProgress,
@@ -23,11 +24,11 @@ import {
   startBreak,
   type TimerState,
 } from '../engine/timer';
-import type { Mode } from '../topics/flipflops/generate';
+import { CabinetScreen } from './Cabinet';
+import { cabinetOf, type AnyMode, type CabinetId } from './modes';
 import type { Problem } from '../topics/types';
 import { Backdrop } from '../ui/art/Backdrop';
-import { AchievementArt, Flame } from '../ui/art/doodles';
-import { SketchDefs } from '../ui/art/SketchDefs';
+import { AchievementArt, StreakMeter } from '../ui/art/doodles';
 import { Particles, type ParticlesHandle } from '../ui/Particles';
 import { useCountUp } from '../ui/useCountUp';
 import { RankUp } from './RankUp';
@@ -53,7 +54,7 @@ import {
   type Settings,
 } from './state';
 
-type Screen = { name: 'home' } | { name: 'play' } | { name: 'settings' } | { name: 'world' } | { name: 'fight'; level: number; fight: number };
+type Screen = { name: 'home' } | { name: 'cabinet'; id: CabinetId } | { name: 'play' } | { name: 'settings' } | { name: 'world' } | { name: 'fight'; level: number; fight: number };
 
 /** useState that also mirrors into a ref (for handlers) and into localStorage. */
 function usePersisted<T>(key: string, sanitize: (raw: unknown) => T) {
@@ -229,7 +230,7 @@ export function App() {
     (x: number, y: number, s: number) => {
       particles.current?.burst(x, y);
       sfx.milestone();
-      pushToast({ icon: <Flame level={multiplier(s)} />, title: `${s} in a row!`, body: `Multiplier ×${multiplier(s)}` });
+      pushToast({ icon: <StreakMeter level={multiplier(s)} />, title: `${s} in a row!`, body: `Multiplier ×${multiplier(s)}` });
     },
     [pushToast],
   );
@@ -239,7 +240,7 @@ export function App() {
     [setSettings, settingsRef],
   );
 
-  const onPlay = (mode: Mode) => {
+  const onPlay = (mode: AnyMode) => {
     changeSettings({ mode });
     setScreen({ name: 'play' });
   };
@@ -250,7 +251,7 @@ export function App() {
   const openClass = (id: string) => {
     const c = getCourse(id);
     if (!c) {
-      pushToast({ icon: '⚠', title: 'Could not open that class', body: 'Its saved data is missing. Upload the PDF again.' });
+      pushToast({ icon: <Icon name="warn" size={30} />, title: 'Could not open that class', body: 'Its saved data is missing. Upload the PDF again.' });
       return;
     }
     setCourse(c);
@@ -271,7 +272,6 @@ export function App() {
 
   return (
     <div className="app">
-      <SketchDefs />
       <Backdrop />
       <a className="skip-link" href="#main">
         Skip to content
@@ -288,7 +288,7 @@ export function App() {
 
         <div className="hud">
           <span className={`chip-stat streak ${streak >= 5 ? 'hot' : ''}`} title="Streak and multiplier" aria-label={`Streak ${streak}, multiplier ${mult}`}>
-            <Flame level={streak === 0 ? 0 : mult} /> {streak}
+            <StreakMeter level={streak === 0 ? 0 : mult} /> {streak}
             {mult > 1 && <span className="mult">×{mult}</span>}
           </span>
           <span className="chip-stat xp" aria-label={`${progress.totalXp} XP`}>
@@ -301,7 +301,7 @@ export function App() {
             aria-pressed={settings.muted}
             title={settings.muted ? 'Unmute' : 'Mute'}
           >
-            {settings.muted ? '🔇' : '🔊'}
+            <Icon name={settings.muted ? 'mute' : 'sound'} size={22} />
           </button>
           <button className="icon-btn" onClick={() => setScreen({ name: 'settings' })} aria-label="Settings" title="Settings">
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -316,12 +316,19 @@ export function App() {
         {screen.name === 'home' && (
           <Home
             progress={progress}
-            settings={settings}
             blockRunning={timer.phase !== 'idle'}
-            onChange={changeSettings}
-            onPlay={onPlay}
+            onOpenCabinet={(id) => setScreen({ name: 'cabinet', id })}
             onStartBlock={onStartBlock}
             onOpenClass={openClass}
+          />
+        )}
+        {screen.name === 'cabinet' && (
+          <CabinetScreen
+            id={screen.id}
+            settings={settings}
+            onChange={changeSettings}
+            onPlay={onPlay}
+            onBack={() => setScreen({ name: 'home' })}
           />
         )}
         {screen.name === 'play' && (
@@ -334,7 +341,7 @@ export function App() {
             onProblemDone={onProblemDone}
             onMilestone={onMilestone}
             onResume={onResume}
-            onExit={() => setScreen({ name: 'home' })}
+            onExit={() => setScreen({ name: 'cabinet', id: cabinetOf(settings.mode) })}
           />
         )}
         {screen.name === 'world' && course && (

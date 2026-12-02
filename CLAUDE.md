@@ -53,8 +53,9 @@ src/
       explain.ts     one-line explanations for each step
       *.test.ts
   ui/            shared components: StepPad (0/1 buttons), TimingDiagram (SVG), Table, Feedback, Timer
-    art/         hand-drawn SVG art: Bit the mascot, doodles (mode art, rank and achievement badges,
-                 streak flame), drifting backdrop, sketch filters; all art motion lives in art.css
+    art/         lab-theme SVG line art: Bit the mascot, monsters, doodles (mode plates, rank and
+                 achievement badges, streak meter), scope-grid backdrop; all art motion lives in art.css
+  ui/icons.tsx   line icons used instead of emoji
   app/           screens: Home, Play, BlockSummary, Settings, Classes (PDF upload), WorldMap, Fight
   lib/pdfText.ts browser-only PDF text reader (pdf.js, loaded on demand)
 ```
@@ -129,6 +130,19 @@ The player can choose which flip-flop types are included (default: all four), fo
 - "T=0 means keep: q stays 0. (T is an instruction, not a value.)"
 - "At edge 3, read the inputs just before the clock drops: J=1, K=0, so Q is set to 1."
 
+## The arcade: one cabinet per class (decided 2026-12-01)
+
+Home shows one **cabinet** per class (`app/modes.ts` has `CABINETS`, `GROUPS` and `MODE_INFO`; it is the only place that maps a mode to its generator). A cabinet opens a screen with that class's options and modes, grouped by topic pack. Planned cabinets, in order of the finals: CSCE 211 Logic Design (live), CSCE 416 Networking ("Packet Lab"), MATH 142 Calc II ("Series Forge"), CSCE 240 C++ ("Trace Runner"). Topics come from the student's own course materials, but every problem is original and generated.
+
+## Topic pack 1b: Sequential Lab (CSCE 211, Marcovitz 6.1, 6.4, 7.1)
+
+Lives in `topics/sequential/`. Flip-flops are named A and B, with one input x; rows are listed in ascending binary order (A B x).
+
+- **State Trace (6.1).** A Moore or Mealy state table plus an input sequence, starting in state A. For each input: z at time t, then the state at t+1. Moore traces also ask z after the last input (known from the state alone). Mealy z past the last input is shown as unknown.
+- **Design Maps (7.1).** A state table with binary states; fill a flip-flop's inputs for every row from the excitation table (`excite.ts`), including X don't-cares. Easy: 4 rows, one flip-flop. Medium: 8 rows with x, one flip-flop. Trap: 4 rows, both flip-flops of different types.
+- **Circuit Analysis (6.4).** Random SoP input equations for A and B (`logic.ts`; SR equations never drive S=R=1). Find A★ and B★ row by row.
+- **Verification.** Excitation cells are checked by expanding every X both ways and applying both the behavior table and the characteristic equation, and each fixed cell must be necessary. Analysis answers are re-derived from the *printed* equation strings with an independent parser and the characteristic equations. Traces are re-walked from the rendered table.
+
 ## Topic pack 2: Your classes (PDF → world)
 
 The player uploads a class PDF. It is read **on the device** with pdf.js and never uploaded or committed. Keep course PDFs and anything built from them out of the repo.
@@ -178,16 +192,17 @@ The player uploads a class PDF. It is read **on the device** with pdf.js and nev
 - The timing diagram must stay readable at 400px. Let it scroll sideways inside its own container. The page itself never scrolls sideways.
 - Signal colors (correct/wrong) are separate from the brand accent. Never rely on color alone; pair it with an icon or text.
 - Respect `prefers-reduced-motion` and keep visible keyboard focus. Keys 0 and 1 answer on desktop.
-- Art is original, drawn as inline SVG in code (no image files), themed with CSS variables so it works in light and dark. Animate only `transform` and `opacity` where possible (the main device is an iPad).
-- Bit the mascot reacts to every answer (hop on correct, gentle wobble on wrong, cheer on 5-streaks, sleep when paused, stretch on breaks). Reactions are encouraging, never mocking.
+- **Theme: "oscilloscope lab"** (decided 2026-12-01, replacing the playful sketch look to feel more mature). Graphite surfaces, amber as the brand accent, phosphor green as the trace color, monospace headings, a faint scope graticule behind everything, and level maps drawn as circuit traces. No emoji in the UI; use `ui/icons.tsx`.
+- Art is original, drawn as inline SVG in code (no image files): clean line art, no sketch filters. It is themed with CSS variables so it works in light and dark; "screens" (Bit's face, mode plates) stay dark in both. Animate only `transform` and `opacity` where possible (the main device is an iPad).
+- Bit the mascot, a small bench instrument whose screen shows its face, reacts to every answer (hop on correct, gentle wobble on wrong, cheer on 5-streaks, sleep when paused, stretch on breaks). Motion is restrained, and reactions are encouraging, never mocking.
 - Prefer animations that teach: the correct Q segment draws itself in, dots pulse where inputs are sampled just before the trailing edge, and Tick Chain answers drop into the next row's q.
-- Background doodles stay faint (about 7% opacity) so they never compete with a problem.
+- The backdrop (graticule and slow traces) stays faint, at about 5–7% opacity, so it never competes with a problem.
 
 ## Roadmap after v1 (each item is its own topic pack, with code-generated problems and tests)
 
-1. **State tables and timing traces** (6.1): Mealy and Moore machines, filling traces, continuing past the end of the inputs.
-2. **Sequential analysis** (6.4): circuit → next-state equations → state table.
-3. **Sequential design** (7.1): fill the D, T and JK input maps from a state table. Check by simulation, not by comparing against one expected expression, since several minimal forms can be valid.
+1. ~~State tables and timing traces (6.1)~~ — done (Sequential Lab: State Trace).
+2. ~~Sequential analysis (6.4)~~ — done (Sequential Lab: Circuit Analysis).
+3. ~~Sequential design (7.1) input maps~~ — done (Sequential Lab: Design Maps). Still to do: minimizing the maps into equations (check by simulation, not one expected expression).
 4. **Synchronous counters** (7.2), including "what happens if it starts in an unused state."
 5. **K-maps** (3.x): minimum SoP and PoS, with answers checked by brute-force equivalence and literal count.
 6. **Math 142:** match functions to their Maclaurin series.
